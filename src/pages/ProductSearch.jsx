@@ -1,14 +1,14 @@
-// -----------------------------------------------------
-//  ShopWave � Product Search Page
+// ─────────────────────────────────────────────────────
+//  ShopWave — Product Search Page
 //  src/pages/ProductSearch.jsx
 //
-//  ??  THIS FILE CONTAINS 2 INTENTIONAL BUGS  ??
+//  ⚠️  THIS FILE CONTAINS 2 INTENTIONAL BUGS  ⚠️
 //
-//  Bug #1 � Infinite re-render loop
-//  Bug #2 � Race condition / stale search results
+//  Bug #1 — Infinite re-render loop
+//  Bug #2 — Race condition / stale search results
 //
 //  Your job: find them, fix them, document them in BUG_REPORT.md
-// -----------------------------------------------------
+// ─────────────────────────────────────────────────────
 
 import { useState, useEffect } from 'react';
 import { searchProducts } from '../api/shopwaveApi';
@@ -18,7 +18,7 @@ export default function ProductSearch() {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // --- BUG ZONE ---------------------------------------
+  // ─── BUG ZONE ───────────────────────────────────────
   //
   // Bug #1: Look closely at the dependency array below.
   //         Which value does NOT belong here, and why
@@ -29,8 +29,9 @@ export default function ProductSearch() {
   //         when a slow earlier request resolves after a
   //         fast later one? How can we prevent that?
   //
-  // ----------------------------------------------------
+  // ────────────────────────────────────────────────────
 
+  // Fix Bug #1/#2: depend only on query, debounce requests, and ignore stale async responses.
   useEffect(() => {
     if (query.trim() === '') {
       setResults([]);
@@ -38,19 +39,28 @@ export default function ProductSearch() {
       return;
     }
 
-    setLoading(true);
+    let isActive = true;
+    const timeoutId = setTimeout(() => {
+      setLoading(true);
 
-    searchProducts(query).then((data) => {
-      setResults(data);    // ? ask yourself: does calling this affect the deps?
-      setLoading(false);
-    });
+      searchProducts(query).then((data) => {
+        if (!isActive) return;
+        setResults(data);
+        setLoading(false);
+      });
+    }, 300);
 
-    // ? Bug #1: `results` is listed as a dependency.
+    return () => {
+      isActive = false;
+      clearTimeout(timeoutId);
+    };
+
+    // ❌ Bug #1: `results` is listed as a dependency.
     //    Every setResults() call changes `results`, which re-runs this effect,
-    //    which calls setResults() again ? infinite loop.
-  }, [query, results]);    // ?? something is wrong here
+    //    which calls setResults() again → infinite loop.
+  }, [query]);    // 👈 something is wrong here
 
-  // ? Bug #2: No debounce, no cleanup function.
+  // ❌ Bug #2: No debounce, no cleanup function.
   //    Every keystroke fires a new request immediately.
   //    A slower request for "head" can resolve after a
   //    faster one for "headphones", overwriting results
@@ -59,7 +69,7 @@ export default function ProductSearch() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>?? Product Search</h1>
+        <h1>🔍 Product Search</h1>
         <p className="subtitle">
           Search ShopWave's entire product catalogue in real time.
         </p>
@@ -68,7 +78,7 @@ export default function ProductSearch() {
       <div className="search-box">
         <input
           type="text"
-          placeholder="Try 'wireless', 'fitness', 'kitchen'�"
+          placeholder="Try 'wireless', 'fitness', 'kitchen'…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="search-input"
@@ -78,7 +88,7 @@ export default function ProductSearch() {
       {loading && (
         <div className="spinner-wrap">
           <div className="spinner" />
-          <p>Searching products�</p>
+          <p>Searching products…</p>
         </div>
       )}
 
@@ -97,7 +107,7 @@ export default function ProductSearch() {
               <span className="price">${product.price.toFixed(2)}</span>
               <span className="stock">{product.stock} in stock</span>
             </div>
-            <div className="sales-badge">? {product.sales} sold</div>
+            <div className="sales-badge">⬆ {product.sales} sold</div>
           </div>
         ))}
       </div>

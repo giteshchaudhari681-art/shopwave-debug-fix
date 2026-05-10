@@ -1,13 +1,13 @@
-// -----------------------------------------------------
-//  ShopWave � Order Manager Page
+// ─────────────────────────────────────────────────────
+//  ShopWave — Order Manager Page
 //  src/pages/OrderManager.jsx
 //
-//  ??  THIS FILE CONTAINS 1 INTENTIONAL BUG  ??
+//  ⚠️  THIS FILE CONTAINS 1 INTENTIONAL BUG  ⚠️
 //
-//  Bug #3 � Direct state mutation
+//  Bug #3 — Direct state mutation
 //
 //  Your job: find it, fix it, document it in BUG_REPORT.md
-// -----------------------------------------------------
+// ─────────────────────────────────────────────────────
 
 import { useState, useEffect } from 'react';
 import { fetchOrders, updateOrderStatus } from '../api/shopwaveApi';
@@ -37,7 +37,7 @@ export default function OrderManager() {
     setSaving(orderId);
     await updateOrderStatus(orderId, newStatus);
 
-    // --- BUG ZONE --------------------------------------
+    // ─── BUG ZONE ──────────────────────────────────────
     //
     // Bug #3: Change an order's status via the dropdown.
     //         The API call succeeds, but the coloured badge
@@ -47,16 +47,14 @@ export default function OrderManager() {
     // What reference is being passed? Does React see a
     // difference between the old state and new state?
     //
-    // ---------------------------------------------------
+    // ───────────────────────────────────────────────────
 
-    const updatedOrders = orders;                  // ? same array reference
-    const order = updatedOrders.find(
-      (o) => o.id === orderId
+    // Fix Bug #3: return a new array/object so React receives a new state reference.
+    setOrders((currentOrders) =>
+      currentOrders.map((order) =>
+        order.id === orderId ? { ...order, status: newStatus } : order
+      )
     );
-    if (order) {
-      order.status = newStatus;                    // ? mutates existing object
-    }
-    setOrders(updatedOrders);                      // ? React: "same ref ? skip re-render"
 
     setSaving(null);
   };
@@ -64,7 +62,7 @@ export default function OrderManager() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>?? Order Manager</h1>
+        <h1>📦 Order Manager</h1>
         <p className="subtitle">
           Track and update every ShopWave customer order.
         </p>
@@ -87,7 +85,7 @@ export default function OrderManager() {
       {loading ? (
         <div className="spinner-wrap">
           <div className="spinner" />
-          <p>Loading orders�</p>
+          <p>Loading orders…</p>
         </div>
       ) : (
         <div className="order-table-wrap">
@@ -139,7 +137,7 @@ export default function OrderManager() {
                       )}
                     </select>
                     {saving === order.id && (
-                      <span className="saving-label">saving�</span>
+                      <span className="saving-label">saving…</span>
                     )}
                   </td>
                 </tr>
