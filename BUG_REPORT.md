@@ -1,3 +1,5 @@
+**Live URL:** `https://shopwave-debug-fix.vercel.app`
+
 ## Bug #1 - Effect Dependency Feedback Loop
 
 **File:** `src/pages/ProductSearch.jsx`  
